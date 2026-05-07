@@ -33,10 +33,30 @@ def theoretical_exponential_pdf(x, lambda_param):
     return lambda_param * np.exp(-lambda_param * x)
 
 
+def simulate_trials(lambda_param, n_trials=100):
+    """
+    Run 100 trials of exponential random variable generation.
+    
+    Parameters:
+    - lambda_param: Rate parameter
+    - n_trials: Number of trials (default: 100)
+    
+    Returns:
+    - trials: Array of shape (n_trials,) containing one sample T from each trial
+    """
+    trials = []
+    for _ in range(n_trials):
+        u = np.random.uniform(0, 1)
+        T = -1/lambda_param * np.log(u)
+        trials.append(T)
+    return np.array(trials)
+
+
 def main():
     # Parameters
     lambda_param = 1  # Rate parameter
     n_samples = 10000
+    n_trials = 100
     
     print("=" * 60)
     print("Inverse Transform Method - Exponential Distribution")
@@ -60,8 +80,19 @@ def main():
     print(f"Variance: {np.var(u):.4f} (theoretical: {1/12:.4f})")
     print()
     
+    # Simulate 100 trials
+    print("=" * 60)
+    print(f"Simulating {n_trials} Trials")
+    print("=" * 60)
+    trials = simulate_trials(lambda_param, n_trials=n_trials)
+    print(f"Trial Statistics (n={n_trials}):")
+    print(f"Mean: {np.mean(trials):.4f}")
+    print(f"Variance: {np.var(trials):.4f}")
+    print(f"Min: {np.min(trials):.4f}, Max: {np.max(trials):.4f}")
+    print()
+    
     # Create visualization
-    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    fig, axes = plt.subplots(2, 3, figsize=(16, 10))
     
     # Plot 1: Uniform distribution (u values)
     ax1 = axes[0, 0]
@@ -87,7 +118,7 @@ def main():
     ax2.set_xlim(0, 10)
     
     # Plot 3: Scatter plot of u vs T
-    ax3 = axes[1, 0]
+    ax3 = axes[0, 2]
     ax3.scatter(u[:1000], T[:1000], alpha=0.5, s=20, color='purple')
     ax3.set_xlabel('u (Uniform RV)')
     ax3.set_ylabel('T (Exponential RV)')
@@ -95,7 +126,7 @@ def main():
     ax3.grid(True, alpha=0.3)
     
     # Plot 4: Q-Q plot for exponential distribution
-    ax4 = axes[1, 1]
+    ax4 = axes[1, 0]
     sorted_T = np.sort(T)
     theoretical_quantiles = -np.log(1 - np.arange(1, n_samples+1) / (n_samples+1)) / lambda_param
     ax4.scatter(theoretical_quantiles, sorted_T, alpha=0.5, s=10, color='orange')
@@ -106,6 +137,28 @@ def main():
     ax4.set_title('Q-Q Plot: Exponential Distribution')
     ax4.legend()
     ax4.grid(True, alpha=0.3)
+    
+    # Plot 5: 100 Trials Histogram
+    ax5 = axes[1, 1]
+    ax5.hist(trials, bins=30, density=True, alpha=0.7, color='red', edgecolor='black')
+    x_range_trials = np.linspace(0, np.max(trials), 500)
+    ax5.plot(x_range_trials, theoretical_exponential_pdf(x_range_trials, lambda_param), 
+             'b-', linewidth=2, label='Theoretical PDF')
+    ax5.set_xlabel('T (Exponential Random Variable)')
+    ax5.set_ylabel('Density')
+    ax5.set_title(f'Histogram of 100 Trial Samples (λ = {lambda_param})')
+    ax5.legend()
+    ax5.grid(True, alpha=0.3)
+    
+    # Plot 6: Line plot of 100 trials
+    ax6 = axes[1, 2]
+    ax6.plot(range(n_trials), trials, marker='o', linestyle='-', color='teal', alpha=0.7, markersize=4)
+    ax6.axhline(y=np.mean(trials), color='red', linestyle='--', linewidth=2, label=f'Mean: {np.mean(trials):.2f}')
+    ax6.set_xlabel('Trial Number')
+    ax6.set_ylabel('T Value')
+    ax6.set_title(f'{n_trials} Individual Trial Results')
+    ax6.legend()
+    ax6.grid(True, alpha=0.3)
     
     plt.tight_layout()
     plt.savefig('inverse_transform_method.png', dpi=300, bbox_inches='tight')
